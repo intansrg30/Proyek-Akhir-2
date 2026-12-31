@@ -33,5 +33,13 @@ RUN apk --no-cache add tzdata ca-certificates
 COPY --from=builder /app/main .
 COPY --from=builder /app/database ./database
 
+# Create a non-root user for running the application
+RUN addgroup -S appgroup && \
+    adduser -S appuser -G appgroup && \
+    chown -R appuser:appgroup /app
+
+# Run application as non-root user
+USER appuser
+
 EXPOSE 8080
 CMD ["./main"]

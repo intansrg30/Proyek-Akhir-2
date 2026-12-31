@@ -1,0 +1,32 @@
+﻿
+
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚ Scan Status â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+  Scanning 87 files tracked by git with 563 Code rules:
+
+  Language      Rules   Files          Origin      Rules
+ â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€        â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  <multilang>       6      87          Community     563
+  go               42      57
+  dockerfile        4       1
+
+
+
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚ Scan Summary â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+âœ… Scan completed successfully.
+ â€¢ Findings: 0 (0 blocking)
+ â€¢ Rules run: 52
+ â€¢ Targets scanned: 87
+ â€¢ Parsed lines: ~99.8%
+ â€¢ Scan skipped:
+   â—¦ Files larger than  files 1.0 MB: 1
+ â€¢ Scan was limited to files tracked by git
+ â€¢ For a detailed list of skipped files and lines, run semgrep with the --verbose flag
+Ran 52 rules on 87 files: 0 findings.
+(need more rules? `semgrep login` for additional free Semgrep Registry rules)
+
+If Semgrep missed a finding, please send us feedback to let us know!
+See https://semgrep.dev/docs/reporting-false-negatives/

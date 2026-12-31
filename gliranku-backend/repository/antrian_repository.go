@@ -1,9 +1,9 @@
 package repository
 
 import (
+	"crypto/rand"
 	"database/sql"
 	"fmt"
-	"math/rand"
 	"strings"
 	"time"
 
@@ -137,7 +137,7 @@ func (r *antrianRepository) CheckNameCaseInsensitive(name string) (*models.Pasie
 func (r *antrianRepository) GetLastQueueNumberPoli(poliID int, tanggal time.Time) (int, error) {
 	dateStr := tanggal.Format("2006-01-02")
 	fmt.Printf("GetLastQueueNumberPoli: Checking count for Poli %d on %s\n", poliID, dateStr)
-	
+
 	row := r.db.QueryRow(`
 		SELECT COUNT(*)
 		FROM antrian
@@ -214,10 +214,15 @@ func GenerateKodeBooking(tanggal time.Time, kodePoli string, urut int) string {
 
 	tanggalPart := tanggal.Format("02")
 
-	r := rand.New(rand.NewSource(tanggal.UnixNano() + int64(urut)))
 	randPart := make([]byte, 3)
+	randomBytes := make([]byte, 3)
+
+	if _, err := rand.Read(randomBytes); err != nil {
+		panic("gagal membuat kode booking yang aman: " + err.Error())
+	}
+
 	for i := range randPart {
-		randPart[i] = chars[r.Intn(len(chars))]
+		randPart[i] = chars[int(randomBytes[i])%len(chars)]
 	}
 
 	return fmt.Sprintf("%s%s%s", kode, tanggalPart, string(randPart))
@@ -248,27 +253,20 @@ func (r *antrianRepository) GetDashboardStats() (int, int, int, error) {
 }
 
 func (r *antrianRepository) GetKunjunganStats(period string) ([]models.KunjunganStatPoli, error) {
-	var dateFilter string
-	var apotekDateFilter string
-	switch period {
-	case "weekly":
-		dateFilter = `a.tanggal >= CURRENT_DATE - INTERVAL '7 days'`
-		apotekDateFilter = `createdat >= CURRENT_DATE - INTERVAL '7 days'`
-	case "monthly":
-		dateFilter = `a.tanggal >= CURRENT_DATE - INTERVAL '30 days'`
-		apotekDateFilter = `createdat >= CURRENT_DATE - INTERVAL '30 days'`
-	default:
-		dateFilter = `a.tanggal >= CURRENT_DATE AND a.tanggal < CURRENT_DATE + INTERVAL '1 day'`
-		apotekDateFilter = `createdat >= CURRENT_DATE AND createdat < CURRENT_DATE + INTERVAL '1 day'`
-	}
-
-	rows, err := r.db.Query(fmt.Sprintf(`
+	rows, err := r.db.Query(`
 		SELECT p."IdPoli", p."NamaPoli", COUNT(a.id) AS jumlah
 		FROM tbpoli p
-		LEFT JOIN antrian a ON a.poli_id = p."IdPoli" AND %s
+		LEFT JOIN antrian a ON a.poli_id = p."IdPoli"
+			AND CASE
+				WHEN $1 = 'weekly' THEN a.tanggal >= CURRENT_DATE - INTERVAL '7 days'
+				WHEN $1 = 'monthly' THEN a.tanggal >= CURRENT_DATE - INTERVAL '30 days'
+				ELSE a.tanggal >= CURRENT_DATE
+					AND a.tanggal < CURRENT_DATE + INTERVAL '1 day'
+			END
 		GROUP BY p."IdPoli", p."NamaPoli"
 		ORDER BY jumlah DESC
-	`, dateFilter))
+	`, period)
+
 	if err != nil {
 		fallbackRows, fbErr := r.db.Query(
 			`SELECT "IdPoli", "NamaPoli" FROM tbpoli ORDER BY "NamaPoli"`)
@@ -300,9 +298,17 @@ func (r *antrianRepository) GetKunjunganStats(period string) ([]models.Kunjungan
 	}
 
 	var apotekCount int
-	apotekErr := r.db.QueryRow(fmt.Sprintf(
-		`SELECT COUNT(*) FROM Tiket_Apotek WHERE %s`, apotekDateFilter,
-	)).Scan(&apotekCount)
+	apotekErr := r.db.QueryRow(`
+		SELECT COUNT(*)
+		FROM Tiket_Apotek
+		WHERE CASE
+			WHEN $1 = 'weekly' THEN createdat >= CURRENT_DATE - INTERVAL '7 days'
+			WHEN $1 = 'monthly' THEN createdat >= CURRENT_DATE - INTERVAL '30 days'
+			ELSE createdat >= CURRENT_DATE
+				AND createdat < CURRENT_DATE + INTERVAL '1 day'
+		END
+	`, period).Scan(&apotekCount)
+
 	if apotekErr == nil {
 		result = append(result, models.KunjunganStatPoli{
 			PolyID:   999,
